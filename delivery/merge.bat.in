@@ -1,0 +1,90 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+chcp 65001 >nul
+title FaRuXue 4K - SHA256
+pushd "%~dp0" 2>nul
+if errorlevel 1 goto nofolder
+set "out=FaRuXue-4K.mp4"
+set "partial=FaRuXue-4K.%RANDOM%.%RANDOM%.partial"
+set "expected=@DIGEST@"
+echo 《发如雪》4K 无损合并
+echo.
+if not exist "%SystemRoot%\System32\certutil.exe" goto notools
+if not exist "%SystemRoot%\System32\findstr.exe" goto notools
+if exist "%out%" goto existing
+if exist "%partial%" goto failed
+echo [1/3] 正在检查每卷的大小与 SHA-256
+@CHECKS@
+echo.
+echo [2/3] 正在按顺序合并 @COUNT@ 个分卷，请勿关闭窗口。
+copy /b /-y @INPUTS@ "%partial%" >nul
+if errorlevel 1 goto writefail
+echo.
+echo [3/3] 正在核对完整视频的 SHA-256
+call :check "%partial%" @SIZE@ %expected%
+if errorlevel 1 goto failed
+ren "%partial%" "%out%"
+if errorlevel 1 goto writefail
+goto success
+
+:existing
+echo 当前目录已有同名视频。将检查现有文件，保留原文件。
+call :check "%out%" @SIZE@ %expected%
+if errorlevel 1 goto conflict
+goto success
+
+:check
+echo   %~1
+if not exist "%~1" goto missing
+if not "%~z1"=="%~2" goto wrongsize
+"%SystemRoot%\System32\certutil.exe" -hashfile "%~1" SHA256 2>nul | "%SystemRoot%\System32\findstr.exe" /i /l /c:"%~3" >nul
+if errorlevel 1 goto badhash
+exit /b 0
+
+:missing
+echo 缺少文件 "%~1"。请将分卷和 BAT 放在同一文件夹，保持原文件名。
+exit /b 1
+
+:wrongsize
+echo 文件 "%~1" 的大小不符，应为 %~2 字节。
+exit /b 1
+
+:badhash
+echo 文件 "%~1" 的 SHA-256 未通过校验。请检查文件是否完整。
+exit /b 1
+
+:success
+echo.
+echo 校验通过，完整视频与云端原件一致。
+echo SHA-256
+echo %expected%
+for %%I in ("%out%") do echo "%%~fI"
+echo.
+popd
+pause
+exit /b 0
+
+:conflict
+echo 同名文件没有通过校验。请将分卷和脚本放入新的空文件夹后再试。
+goto failed
+
+:notools
+echo 未找到 Windows 自带的 certutil 或 findstr，无法校验，已停止。
+goto failed
+
+:writefail
+echo 写入或重命名失败。请检查目录权限和磁盘可用空间。
+goto failed
+
+:failed
+echo.
+echo 操作已停止，现有视频和全部分卷均已保留。
+if exist "%partial%" echo 本次合并的临时文件为 "%partial%"
+popd
+pause
+exit /b 1
+
+:nofolder
+echo 无法打开脚本所在文件夹。请先将脚本和分卷保存到本地同一目录。
+pause
+exit /b 1

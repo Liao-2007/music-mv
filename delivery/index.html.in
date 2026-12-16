@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>发如雪 · 4K 原片下载</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#0b1726;color:#f6f3ec;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(94%,880px);margin:clamp(14px,6vh,72px) auto 40px;background:#102337;border:1px solid #354454;border-radius:14px;overflow:hidden}
+img{width:100%;height:auto;display:block}section{padding:clamp(18px,4vw,32px)}
+h1{font-size:23px;margin:0 0 4px;letter-spacing:1px}p{margin:6px 0 0;color:#c9d2da}a{color:#f2cf99;text-underline-offset:4px}
+.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+button{color:#132235;background:#ffda9e;font:inherit;font-weight:650;border:none;border-radius:8px;padding:12px 22px;cursor:pointer}button:hover{background:#fce6bb}button:disabled{opacity:.62;cursor:wait}
+#alt{display:inline-block;margin:0 0 0 17px}
+#hint{font-size:14px;margin-top:15px}#message{color:#f6dba5;overflow-wrap:anywhere}
+progress{width:100%;height:10px;accent-color:#f0b869;margin-top:17px}
+#stop{background:transparent;color:#f0d4ab;font-weight:400;padding:3px 0;text-decoration:underline}
+details{border-top:1px solid #32465a;margin-top:21px;padding-top:15px;color:#c9d2da}
+summary{cursor:pointer;letter-spacing:1px}nav{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+nav a{border:1px solid #546277;text-decoration:none;padding:6px 14px;border-radius:6px}
+code{overflow-wrap:anywhere;color:#e8e3d8}small{font-size:13px}
+@media(max-width:620px){main{margin:12px auto}.row>div:last-child{width:100%}h1{font-size:20px}button{padding:10px 15px}#alt{margin-left:12px}}
+</style>
+<main>
+<img src="/cover.jpg" width="900" height="506" alt="发如雪 · 周杰伦，雪山与月下白发女子">
+<section>
+<div class="row">
+<div><h1>发如雪 · 4K 完整版</h1><p>3840 × 2160　30 fps　04:59　@MB@ MB</p></div>
+<div><button id="save">保存原片到电脑</button><a id="alt" href="/original" download="FaRuXue-4K.mp4">普通下载</a></div>
+</div>
+<p id="hint">选择 D 盘中的保存位置。浏览器会逐块校验并写入一个 MP4 文件。保存期间请保持页面打开。</p>
+<progress id="progress" max="@SIZE@" value="0" hidden></progress>
+<div class="row"><span id="message" role="status"></span><button hidden id="stop">取消保存</button></div>
+<details id="extra">
+<summary>分卷下载与校验</summary>
+<p>也可以下载以下 @COUNT@ 个 ZIP 和合并工具，分别解压到同一文件夹。确认文件夹中有 全部编号分卷，双击 <code>Merge-FaRuXue-4K.bat</code>，脚本会合并并核对 SHA-256。</p>
+<nav>
+@LINKS@
+<a href="/merge" download>合并工具</a>
+</nav>
+<p><a href="/checksum" download>下载校验清单</a>　<small>原片 SHA-256</small></p>
+<code>@DIGEST@</code>
+</details>
+</section>
+</main>
+<script>
+const elem=id=>document.getElementById(id),save=elem('save'),msg=elem('message'),bar=elem('progress'),stop=elem('stop'),hint=elem('hint');
+const total=@SIZE@;
+let running=false;
+if(!window.showSaveFilePicker||!window.crypto?.subtle||window.self!==window.top){
+ save.hidden=true;hint.textContent='要逐块校验并直接保存到 D 盘，请在电脑上的 Edge 或 Chrome 中单独打开此页。也可以使用普通下载或下方的 ZIP 分卷。';
+}
+window.addEventListener('beforeunload',e=>{if(running){e.preventDefault();e.returnValue='';}});
+async function run(){
+ let writer=null,ctrl=new AbortController(),cancelled=false;
+ stop.onclick=()=>{cancelled=true;ctrl.abort()};
+ save.disabled=true;msg.textContent='';bar.hidden=true;bar.value=0;
+ try{
+  const target=await window.showSaveFilePicker({suggestedName:'FaRuXue-4K.mp4',types:[{description:'MP4 视频',accept:{'video/mp4':['.mp4']}}]});
+  if((await target.getFile()).size>0){msg.textContent='已保留现有文件，请重新选择一个未使用的文件名。';return}
+  running=true;stop.hidden=false;msg.textContent='正在准备下载…';
+  const meta=await fetch('/blocks.json',{signal:ctrl.signal,cache:'no-store'}).then(r=>r.json());
+  if(meta.length!==@N@||meta.reduce((s,x)=>s+x[0],0)!==total)throw Error('校验清单不完整');
+  writer=await target.createWritable();
+  bar.hidden=false;
+  async function obtain(i){
+   for(let attempt=0;attempt<5;attempt++){
+    if(cancelled)throw Error('cancel');
+    const ac=new AbortController(),cancel=()=>ac.abort(),timeout=setTimeout(cancel,60000);
+    ctrl.signal.addEventListener('abort',cancel,{once:true});
+    try{
+     const res=await fetch('/chunk/'+i,{cache:'no-store',signal:ac.signal});
+     if(!res.ok)throw Error('HTTP '+res.status);
+     const bytes=await res.arrayBuffer();
+     if(bytes.byteLength!==meta[i][0])throw Error('长度异常');
+     const sha=await crypto.subtle.digest('SHA-256',bytes);
+     const hex=Array.from(new Uint8Array(sha),b=>b.toString(16).padStart(2,'0')).join('');
+     if(hex!==meta[i][1])throw Error('校验失败');
+     return bytes;
+    }catch(error){
+     if(cancelled||attempt===4)throw error;
+     await new Promise(resolve=>setTimeout(resolve,600*2**attempt));
+    }finally{clearTimeout(timeout);ctrl.signal.removeEventListener('abort',cancel)}
+   }
+  }
+  for(let i=0;i<meta.length;i+=4){
+   const blocks=await Promise.all(meta.slice(i,i+4).map((x,j)=>obtain(i+j)));
+   for(const bytes of blocks){
+    if(cancelled)throw Error('cancel');
+    await writer.write(bytes);bar.value+=bytes.byteLength;
+    msg.textContent='已校验并写入 '+(100*bar.value/total).toFixed(1)+'%　'+(bar.value/1e6).toFixed(1)+' / @MB@ MB';
+   }
+  }
+  if(bar.value!==total||cancelled)throw Error('保存未完成');
+  stop.hidden=true;msg.textContent='正在完成文件写入…';
+  await writer.close();writer=null;
+  if((await target.getFile()).size!==total)throw Error('保存后的大小不符');
+  msg.textContent='已保存 '+target.name+'，@N@ 个数据块全部校验通过。';
+ }catch(e){
+  ctrl.abort();
+  if(writer)try{await writer.abort()}catch(ignore){}
+  if(cancelled||(!running&&e.name==='AbortError'))msg.textContent='已取消保存。';
+  else{msg.textContent='保存未完成。请检查网络和磁盘空间，或改用下方 ZIP 分卷。';elem('extra').open=true}
+ }finally{save.disabled=false;running=false;stop.hidden=true}
+}
+save.onclick=run;
+</script>
+</html>
