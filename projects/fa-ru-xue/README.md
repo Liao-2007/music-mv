@@ -35,7 +35,7 @@
 
 ```bash
 git clone https://github.com/Liao-2007/music-mv.git
-cd music-mv
+cd music-mv/projects/fa-ru-xue
 make check
 python3.12 -m venv .venv
 source .venv/bin/activate

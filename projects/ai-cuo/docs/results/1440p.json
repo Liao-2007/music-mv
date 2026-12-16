@@ -1,0 +1,36 @@
+{
+  "bytes": 632046236,
+  "sha256": "303a7a839016eda7eb0e27c1d18ec23737bc6a43fb4f344ebf788e9114285631",
+  "audio_payload_sha256": "b2791712ccb209fa35f4b6bee834735fa8bfac448afc8626bf146957fa5878f9",
+  "video": {
+    "codec_name": "h264",
+    "profile": "High",
+    "codec_type": "video",
+    "width": 2560,
+    "height": 1440,
+    "pix_fmt": "yuv420p",
+    "color_range": "tv",
+    "color_space": "bt709",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "time_base": "1/12288",
+    "start_time": "0.000000",
+    "duration": "243.000000",
+    "bit_rate": "20483329",
+    "nb_frames": "5832"
+  },
+  "audio": {
+    "codec_name": "aac",
+    "profile": "LC",
+    "codec_type": "audio",
+    "sample_rate": "44100",
+    "channels": 2,
+    "time_base": "1/44100",
+    "start_time": "0.000000",
+    "duration": "243.000000",
+    "bit_rate": "320026",
+    "nb_frames": "10468"
+  },
+  "uniform_video_packets": 5832,
+  "full_decode": true
+}

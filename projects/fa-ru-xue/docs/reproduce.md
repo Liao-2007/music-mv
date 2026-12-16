@@ -6,7 +6,7 @@
 
 原工程使用 Linux x86-64、G++ 14、Python 3.12、FFmpeg 7.1 和 CPU 版 ONNX Runtime。合成器显式使用 AVX2 指令，建议使用支持 AVX2 的 Linux 电脑或 Windows 上的 WSL2。脚本依赖 Bash、GNU Make、curl、FFprobe、libx264 和 Noto Serif CJK 字体。无需 Blender 或独立显卡。
 
-在 Ubuntu 24.04 或相应 WSL2 发行版中安装依赖。以下命令都从本仓库根目录执行。
+在 Ubuntu 24.04 或相应 WSL2 发行版中安装依赖。首次进入时从仓库根目录运行 `cd projects/fa-ru-xue`。后续命令均在该项目目录执行。
 
 ```bash
 sudo apt-get update
@@ -105,5 +105,5 @@ python delivery/serve.py build/FaRuXue-4K.mp4 dist
 | 编译失败或非法指令 | 确认使用 x86-64 和 AVX2。编译带有 `-march=native`，请在目标机重编译 |
 | 缺少字体 | 检查 `/usr/share/fonts/opentype/noto/` 中的 NotoSerifCJK-Bold.ttc 与 NotoSerifCJK-Regular.ttc |
 | 下载哈希不符 | 核对 [assets.py](../tools/assets.py) 中的版本。本项目只解析已校验的权重 |
-| 找不到底图 | 检查是否处于仓库根目录，执行 `make plates`，错误发生在转场时也要准备上一镜 |
+| 找不到底图 | 检查是否处于 `projects/fa-ru-xue/`，执行 `make plates`，错误发生在转场时也要准备上一镜 |
 | 校验时长失败 | 对照 [成片数据](results.md)，核实音源开头、结束和版本 |
