@@ -9,7 +9,8 @@ import cv2, scipy, numpy
 
 for exe in ["ffmpeg", "ffprobe", "g++"]:
     assert shutil.which(exe), exe
-assert "avx2" in Path("/proc/cpuinfo").read_text()
+cpu_flags = Path("/proc/cpuinfo").read_text().split()
+assert {"avx2", "fma"}.issubset(cpu_flags)
 assert Path("/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc").is_file()
 files = sorted(Path("art").glob("*.png"))
 assert len(files) == 31

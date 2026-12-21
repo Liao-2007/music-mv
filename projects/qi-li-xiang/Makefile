@@ -25,3 +25,7 @@ render: check fx build/film-$(W)
 
 silent: check fx build/film-$(W)
 	bash render.sh $(W) silent
+
+.PHONY: board
+board: check fx build/film-1280
+	python3 tools/board.py
